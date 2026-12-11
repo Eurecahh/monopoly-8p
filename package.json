@@ -1,0 +1,27 @@
+{
+  "name": "monopoly",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/engine",
+    "apps/server",
+    "apps/client"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "build:libs": "npm run build -w @monopoly/shared -w @monopoly/engine",
+    "typecheck": "npm run build:libs && npm run typecheck --workspaces",
+    "test": "npm run build:libs && vitest run --passWithNoTests",
+    "dev:server": "npm run build:libs && npm run dev -w @monopoly/server",
+    "dev:client": "npm run build:libs && npm run dev -w @monopoly/client",
+    "dev": "node scripts/dev.mjs",
+    "test:stress": "npm run build:libs && tsx scripts/stress-8p.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

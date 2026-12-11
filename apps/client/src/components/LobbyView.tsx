@@ -1,0 +1,306 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
+import { CHARACTERS, DEFAULT_ROOM_SETTINGS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
+import type { GameState, RoomSettings } from '@monopoly/shared'
+import { useGameStore } from '../store/gameStore'
+import type { ConnectionStatus } from '../store/gameStore'
+import { ErrorToast, money, PlayerMark, SectionHeading } from './gameUi'
+
+const connectionNames: Record<ConnectionStatus, string> = {
+  connected: '已连接', connecting: '连接中', disconnected: '未连接',
+}
+const roomStatusNames: Record<GameState['status'], string> = {
+  lobby: '等待加入', playing: '对局中', finished: '已结束',
+}
+
+export interface LobbyViewProps {
+  onConnect: (serverUrl: string) => void
+  onLeaveRoom: () => void
+}
+
+function ConnectionBadge({ status }: { status: ConnectionStatus }) {
+  return <span className={`mo-connection mo-connection--${status}`} role="status"><i />{connectionNames[status]}</span>
+}
+
+function RoomSettingsFields({ settings, onChange, minPlayers = MIN_PLAYERS, extended = false }: {
+  settings: RoomSettings
+  onChange: (settings: RoomSettings) => void
+  minPlayers?: number
+  extended?: boolean
+}) {
+  const numberFields: [keyof RoomSettings, string, number][] = [
+    ['startingCash', '初始资金', 0],
+    ['turnTimeLimitSeconds', '回合时限（秒）', 1],
+  ]
+  if (extended) {
+    numberFields.push(
+      ['auctionTimeLimitSeconds', '竞拍时限（秒）', 1],
+      ['tradeTimeLimitSeconds', '交易时限（秒）', 1],
+    )
+  }
+
+  return (
+    <div className="mo-settings-grid">
+      <label>房间人数上限
+        <select value={settings.maxPlayers} onChange={event => onChange({ ...settings, maxPlayers: Number(event.currentTarget.value) })}>
+          {Array.from({ length: MAX_PLAYERS - minPlayers + 1 }, (_, index) => index + minPlayers).map(count =>
+            <option key={count} value={count}>{count} 人</option>)}
+        </select>
+      </label>
+      {numberFields.map(([key, label, min]) => (
+        <label key={key}>{label}
+          <input type="number" required min={min} max={Number.MAX_SAFE_INTEGER} step={1}
+            value={Number.isNaN(settings[key]) ? '' : settings[key]}
+            onChange={event => onChange({ ...settings, [key]: event.currentTarget.valueAsNumber })} />
+        </label>
+      ))}
+    </div>
+  )
+}
+
+function RoomSettingsEditor({ game, disabled }: { game: GameState; disabled: boolean }) {
+  const [settings, setSettings] = useState(game.settings)
+  const { sendMessage } = useGameStore()
+  return (
+    <form className="mo-form" onSubmit={event => {
+      event.preventDefault()
+      sendMessage({ type: 'update_settings', settings })
+    }}>
+      <fieldset className="mo-form" disabled={disabled}>
+        <RoomSettingsFields settings={settings} onChange={setSettings} minPlayers={Math.max(MIN_PLAYERS, game.players.length)} extended />
+        <button type="submit">保存规则</button>
+      </fieldset>
+    </form>
+  )
+}
+
+function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => void }) {
+  const { state: { playerId, connectionStatus, errorMessage }, sendMessage, dispatch } = useGameStore()
+  const [fillRequested, setFillRequested] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const lastFillRequest = useRef('')
+  const roomCode = useRef<HTMLInputElement>(null)
+  const me = game.players.find(player => player.id === playerId)
+  const isHost = game.hostId === playerId
+  const connected = connectionStatus === 'connected'
+  const ready = game.players.length >= MIN_PLAYERS && game.players.every(player => player.id === game.hostId || player.isBot || player.ready)
+  const headcount = game.players.length
+  const capacity = game.settings.maxPlayers
+  const filling = fillRequested && headcount < MAX_PLAYERS
+  const seats = Array.from({ length: MAX_PLAYERS }, (_, index) => game.players.find(player => player.seatIndex === index))
+  const openSeats = seats.flatMap((player, index) => player ? [] : [index]).slice(0, capacity - headcount)
+
+  useEffect(() => {
+    if (!fillRequested) return
+    if (!connected || !isHost || headcount >= MAX_PLAYERS || errorMessage) {
+      setFillRequested(false)
+      return
+    }
+    const step = `${capacity}:${headcount}`
+    if (lastFillRequest.current === step) return
+    lastFillRequest.current = step
+    const sent = capacity < MAX_PLAYERS
+      ? sendMessage({ type: 'update_settings', settings: { maxPlayers: MAX_PLAYERS } })
+      : sendMessage({ type: 'add_bot' })
+    if (!sent) setFillRequested(false)
+  }, [capacity, connected, errorMessage, fillRequested, headcount, isHost, sendMessage])
+
+  async function copyRoomId() {
+    try {
+      await navigator.clipboard.writeText(game.roomId)
+    } catch {
+      roomCode.current?.select()
+      if (!document.execCommand('copy')) {
+        dispatch({ type: 'set_error', message: '房号已选中，请手动复制。' })
+        return
+      }
+    }
+    setCopied(true)
+  }
+
+  return (
+    <>
+      <header className="mo-lobby-heading">
+        <div><p className="mo-kicker">房间准备厅</p><h1>{game.roomName}</h1></div>
+        <div className="mo-room-code">
+          <label>房号<input ref={roomCode} value={game.roomId} readOnly /></label>
+          <button type="button" onClick={() => void copyRoomId()}>{copied ? '已复制' : '复制房号'}</button>
+          <button type="button" className="mo-danger-text" onClick={onLeaveRoom}>退出房间</button>
+          <ConnectionBadge status={connectionStatus} />
+        </div>
+      </header>
+      <div className="mo-ready-layout">
+        <section className="mo-panel mo-seating">
+          <SectionHeading aside={`${headcount}/${capacity}`}>玩家座位</SectionHeading>
+          <div className="mo-seat-grid">
+            {seats.map((player, index) => (
+                <article className={`mo-seat ${player ? 'mo-seat--occupied' : ''}`} key={index}>
+                  {player ? <>
+                    <PlayerMark player={player} />
+                    <div className="mo-seat-person"><strong title={player.name}>{player.name}</strong>
+                      {(player.isBot || !player.connected || player.id === playerId) && (
+                        <small>{[player.isBot && 'AI', !player.connected && '离线', player.id === playerId && '你'].filter(Boolean).join(' · ')}</small>
+                      )}
+                    </div>
+                    <span className="mo-tag" data-tone={player.id === game.hostId || player.ready ? 'mint' : undefined}>
+                      {player.id === game.hostId ? '房主' : player.ready ? '已准备' : '未准备'}
+                    </span>
+                    {isHost && player.isBot && <button type="button" className="mo-icon-button" aria-label={`移除 ${player.name}`}
+                      disabled={!connected || filling} onClick={() => sendMessage({ type: 'remove_bot', playerId: player.id })}>×</button>}
+                  </> : <><span className="mo-seat-empty" aria-hidden="true">+</span><small>{openSeats.includes(index) ? '空座位' : '未开放'}</small></>}
+                </article>
+            ))}
+          </div>
+          <div className="mo-character-section">
+            <SectionHeading>选择角色</SectionHeading>
+            <div className="mo-character-grid">
+              {CHARACTERS.map(character => {
+                const occupied = game.players.some(player => player.id !== playerId && player.characterId === character.id)
+                return (
+                  <button type="button" className="mo-character" key={character.id}
+                    aria-pressed={me?.characterId === character.id} disabled={!connected || !me || occupied || filling}
+                    onClick={() => sendMessage({ type: 'select_character', characterId: character.id })}>
+                    <span className="mo-avatar" style={{ '--player-color': character.color } as CSSProperties} aria-hidden="true">{character.symbol}</span>
+                    <strong>{character.name}</strong><small>{occupied ? '已占用' : me?.characterId === character.id ? '已选择' : '可选择'}</small>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+        <section className="mo-panel mo-room-controls">
+          <SectionHeading>{isHost ? '房主控制台' : '房间规则'}</SectionHeading>
+          {isHost ? <>
+            <div className="mo-controls-row">
+              <button type="button" disabled={!connected || filling || headcount >= capacity}
+                onClick={() => sendMessage({ type: 'add_bot' })}>添加 AI</button>
+              <button type="button" disabled={!connected || filling || headcount >= MAX_PLAYERS} onClick={() => {
+                lastFillRequest.current = ''
+                dispatch({ type: 'set_error', message: null })
+                setFillRequested(true)
+              }}>{filling ? '正在添加 AI…' : '补满 8 人'}</button>
+            </div>
+            <RoomSettingsEditor game={game} key={`${headcount}:${Object.values(game.settings).join(':')}`} disabled={!connected || filling} />
+            <button type="button" className="mo-primary mo-wide" disabled={!connected || !ready || filling}
+              onClick={() => sendMessage({ type: 'start_game' })}>开始游戏</button>
+            {!ready && <p className="mo-muted">{headcount < MIN_PLAYERS ? '至少需要 2 人才能开局。' : '正在等待其他玩家准备。'}</p>}
+          </> : <>
+            <dl className="mo-facts">
+              <div><dt>初始资金</dt><dd>{money(game.settings.startingCash)}</dd></div>
+              <div><dt>回合时限</dt><dd>{game.settings.turnTimeLimitSeconds} 秒</dd></div>
+              <div><dt>竞拍时限</dt><dd>{game.settings.auctionTimeLimitSeconds} 秒</dd></div>
+              <div><dt>交易时限</dt><dd>{game.settings.tradeTimeLimitSeconds} 秒</dd></div>
+            </dl>
+            <button type="button" className="mo-primary mo-wide" disabled={!connected || !me}
+              onClick={() => me && sendMessage({ type: 'set_ready', ready: !me.ready })}>{me?.ready ? '取消准备' : '准备'}</button>
+          </>}
+        </section>
+      </div>
+    </>
+  )
+}
+
+export function LobbyView({ onConnect, onLeaveRoom }: LobbyViewProps) {
+  const { state, dispatch, sendMessage } = useGameStore()
+  const [playerName, setPlayerName] = useState('')
+  const [roomName, setRoomName] = useState('')
+  const [roomId, setRoomId] = useState('')
+  const [settings, setSettings] = useState<RoomSettings>({ ...DEFAULT_ROOM_SETTINGS })
+  const nickname = useRef<HTMLInputElement>(null)
+  const connected = state.connectionStatus === 'connected'
+
+  function enteredNickname() {
+    const name = playerName.trim()
+    if (name) return name
+    nickname.current?.focus()
+    dispatch({ type: 'set_error', message: '请输入昵称。' })
+    return ''
+  }
+
+  function joinRoom(id: string) {
+    const name = enteredNickname()
+    if (name) sendMessage({ type: 'join_room', roomId: id.trim().toUpperCase(), playerName: name })
+  }
+
+  function connect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const url = state.serverUrl.trim()
+    try {
+      if (!['ws:', 'wss:'].includes(new URL(url).protocol)) throw new TypeError()
+    } catch {
+      dispatch({ type: 'set_error', message: '请输入以 ws:// 或 wss:// 开头的服务器地址。' })
+      return
+    }
+    dispatch({ type: 'set_server_url', serverUrl: url })
+    onConnect(url)
+  }
+
+  if (state.gameState?.status === 'lobby') {
+    return <main className="mo-ui mo-lobby">
+      <ReadyRoom game={state.gameState} key={state.gameState.roomId} onLeaveRoom={onLeaveRoom} />
+      <ErrorToast />
+    </main>
+  }
+
+  return (
+    <main className="mo-ui mo-lobby">
+      <header className="mo-lobby-heading">
+        <h1>大富翁</h1>
+        <ConnectionBadge status={state.connectionStatus} />
+      </header>
+      <div className="mo-lobby-layout">
+        <div className="mo-lobby-settings">
+          <section className="mo-panel">
+            <SectionHeading>联机设置</SectionHeading>
+            <form className="mo-form" onSubmit={connect}>
+              <label>服务器地址
+                <input type="url" value={state.serverUrl} required placeholder="ws://localhost:3001" spellCheck={false}
+                  disabled={state.connectionStatus === 'connecting'}
+                  onChange={event => dispatch({ type: 'set_server_url', serverUrl: event.currentTarget.value })} />
+              </label>
+              <label>昵称
+                <input ref={nickname} autoComplete="nickname" value={playerName} required placeholder="输入你的昵称"
+                  onChange={event => setPlayerName(event.currentTarget.value)} />
+              </label>
+              <button type="submit" formNoValidate className="mo-primary" disabled={state.connectionStatus === 'connecting'}>
+                {connected ? '重新连接' : '连接服务器'}
+              </button>
+            </form>
+          </section>
+          <section className="mo-panel">
+            <SectionHeading>创建房间</SectionHeading>
+            <form className="mo-form" onSubmit={event => {
+              event.preventDefault()
+              const name = enteredNickname()
+              if (name) sendMessage({ type: 'create_room', roomName: roomName.trim(), playerName: name, settings })
+            }}>
+              <label>房间名称<input value={roomName} required onChange={event => setRoomName(event.currentTarget.value)} /></label>
+              <RoomSettingsFields settings={settings} onChange={setSettings} />
+              <button type="submit" className="mo-primary" disabled={!connected || !roomName.trim()}>创建房间</button>
+            </form>
+          </section>
+        </div>
+        <section className="mo-panel mo-room-list">
+          <SectionHeading aside={connected ? `${state.rooms.length} 个房间` : undefined}>在线房间</SectionHeading>
+          <form className="mo-join-form" onSubmit={event => { event.preventDefault(); joinRoom(roomId) }}>
+            <label>按房号加入<input value={roomId} required maxLength={6} autoCapitalize="characters" spellCheck={false}
+              placeholder="输入房号" onChange={event => setRoomId(event.currentTarget.value.toUpperCase())} /></label>
+            <button type="submit" disabled={!connected || !roomId.trim()}>加入房间</button>
+          </form>
+          {state.rooms.length ? <ul className="mo-room-list-items">
+            {state.rooms.map(room => (
+              <li key={room.roomId}>
+                <div className="mo-list-room-name"><strong>{room.roomName}</strong><small>{room.hostName} · {room.roomId}</small></div>
+                <span className="mo-numeric">{room.playerCount}/{room.maxPlayers}</span>
+                <span className="mo-tag" data-tone={room.status === 'lobby' ? 'mint' : undefined}>{roomStatusNames[room.status]}</span>
+                <button type="button" disabled={!connected || room.status !== 'lobby' || room.playerCount >= room.maxPlayers}
+                  onClick={() => joinRoom(room.roomId)}>加入</button>
+              </li>
+            ))}
+          </ul> : <div className="mo-empty">{connected ? '暂无在线房间，可以创建一个新房间。' : '连接服务器后查看房间。'}</div>}
+        </section>
+      </div>
+      <ErrorToast />
+    </main>
+  )
+}
