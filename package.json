@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
+    "build:android": "npm run build:libs && npm run build -w @monopoly/client && node scripts/android.mjs",
     "build:libs": "npm run build -w @monopoly/shared -w @monopoly/engine",
     "typecheck": "npm run build:libs && npm run typecheck --workspaces",
     "test": "npm run build:libs && vitest run --passWithNoTests",

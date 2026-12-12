@@ -1,3 +1,4 @@
 node_modules/
 dist/
 coverage/
+apps/client/android/debug.keystore
