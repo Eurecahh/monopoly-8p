@@ -26,6 +26,23 @@ function ConnectionBadge({ status }: { status: ConnectionStatus }) {
   return <span className={`mo-connection mo-connection--${status}`} role="status"><i />{connectionNames[status]}</span>
 }
 
+function OfflineStatus() {
+  const [status, setStatus] = useState('正在保存游戏…')
+  useEffect(() => {
+    async function prepare() {
+      try {
+        await navigator.serviceWorker.register('./sw.js')
+        await navigator.serviceWorker.ready
+        setStatus('已可离线')
+      } catch {
+        setStatus('未保存，请联网重试')
+      }
+    }
+    void prepare()
+  }, [])
+  return <span role="status">{status}</span>
+}
+
 function MapPicker({ value, onChange }: { value: number; onChange: (id: number) => void }) {
   const current = MAPS[value]
   return (
@@ -254,6 +271,10 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const url = state.serverUrl.trim()
+    if (import.meta.env.MODE === 'ios' && !url.toLowerCase().startsWith('wss://')) {
+      dispatch({ type: 'set_error', message: '请填写以 wss:// 开头的安全服务器地址。' })
+      return
+    }
     try {
       if (!['ws:', 'wss:'].includes(new URL(url).protocol)) throw new TypeError()
     } catch {
@@ -307,7 +328,7 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
             </form>
           </section>
           <section className="mo-panel mo-solo">
-            <SectionHeading aside="无需网络">离线对战</SectionHeading>
+            <SectionHeading aside={import.meta.env.MODE === 'ios' ? <OfflineStatus /> : '无需网络'}>离线对战</SectionHeading>
             <MapPicker value={settings.mapId} onChange={mapId => setSettings({ ...settings, mapId })} />
             <button type="button" className="mo-primary mo-wide" onClick={() => onOffline(playerName.trim() || '旅行家', settings.mapId)}>
               与 AI 对战
@@ -317,7 +338,7 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
             <SectionHeading aside={<ConnectionBadge status={state.connectionStatus} />}>连接电脑服务器</SectionHeading>
             <form className="mo-form" onSubmit={connect}>
               <label>服务器地址
-                <input type="url" value={state.serverUrl} required placeholder="ws://192.168.1.20:3001" spellCheck={false}
+                <input type="url" value={state.serverUrl} required placeholder={import.meta.env.MODE === 'ios' ? 'wss://服务器域名' : 'ws://192.168.1.20:3001'} spellCheck={false}
                   disabled={state.connectionStatus === 'connecting'}
                   onChange={event => dispatch({ type: 'set_server_url', serverUrl: event.currentTarget.value })} />
               </label>

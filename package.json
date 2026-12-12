@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
+    "build:ios": "npm run build:libs && npm run build -w @monopoly/client -- --mode ios --base ./ --outDir ../../dist/ios --emptyOutDir && node scripts/ios.mjs",
     "build:android": "npm run build:libs && npm run build -w @monopoly/client && node scripts/android.mjs",
     "build:libs": "npm run build -w @monopoly/shared -w @monopoly/engine",
     "typecheck": "npm run build:libs && npm run typecheck --workspaces",

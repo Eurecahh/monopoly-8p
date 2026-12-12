@@ -19,33 +19,9 @@ npm run build:android
 
 ## iOS
 
-[Capacitor 配置](../apps/client/capacitor.config.ts)用于 iOS 封装，需要 macOS 和 Xcode 26 或更高版本。先在项目根目录安装依赖并构建客户端。
+iPhone 使用 Safari 主屏幕网页 App，安装方法见[项目首页](../README.md#iphone-添加到主屏幕)。在项目根目录安装依赖后执行 `npm run build:ios`，将 `dist/ios/` 的内容整体发布到 HTTPS 站点。本项目使用 GitHub Pages 的 `gh-pages` 分支根目录，更新源码后需另行发布构建产物。不要将 APK、签名文件或源码放进站点目录。
 
-```sh
-npm install -w @monopoly/client @capacitor/core@8
-npm install -D -w @monopoly/client @capacitor/cli@8
-npm run build
-```
-
-在 Mac 的项目根目录执行。已有 `apps/client/ios` 工程时跳过依赖安装和 `cap add`。Capacitor 8 新建的 iOS 工程默认使用 Swift Package Manager。
-
-```sh
-npm install -w @monopoly/client @capacitor/ios@8
-cd apps/client
-npx cap add ios
-npx cap sync ios
-npx cap open ios
-```
-
-1. 在 Xcode 的 App 目标中打开 **Signing & Capabilities**，选择自己的 Team 并确认 Bundle Identifier 与 Capacitor 的 `appId` 一致。
-2. 选择模拟器或已连接的 iPhone，通过 **Product → Run** 进行测试。也可在客户端目录执行 `npx cap run ios`。
-3. 导出 IPA 时，选择通用 iOS 真机目标，执行 **Product → Archive**。在 Organizer 中选中归档，进入 **Distribute App**，按签名配置选择 **Debugging** 或 **Release Testing** 并导出。导出目录内的 `.ipa` 可安装到描述文件中登记的设备。 [Xcode 注册设备与导出 IPA](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
-
-已配置团队和签名时，也可在客户端目录用下列命令导出调试 IPA，将 `YOUR_TEAM_ID` 换成实际团队 ID。以 CLI 打印的路径为准。 [Capacitor 打包命令](https://capacitorjs.com/docs/v8/cli/commands/build)
-
-```sh
-npx cap build ios --xcode-team-id YOUR_TEAM_ID --xcode-export-method debugging
-```
+游戏使用相对路径，支持部署在子目录。首次联网时 Service Worker 缓存入口、地图及游戏资源。更新时先保存新版本，所有旧版窗口关闭后切换，以免中断正在进行的对局。电脑房间需使用下方 WSS 配置，手机互联网房间不依赖电脑。
 
 ## 联机地址和网络安全
 
@@ -78,14 +54,10 @@ server {
 
 执行 `nginx -t` 检查配置，成功后执行 `nginx -s reload`。先在手机用浏览器访问 `https://play.example.com/health`，检查证书和服务是否正常，再在大厅填写 `wss://play.example.com`，用两台设备验证创建房间和加入。反向代理须转发 WebSocket Upgrade，空闲连接受代理超时限制。[Nginx WebSocket 代理](https://nginx.org/en/docs/http/websocket.html)
 
-### iOS ATS 与本地网络访问
-
-日常使用设备信任的 `wss://` 端点，沿用 ATS 默认策略。若需在局域网内连接服务，在 App 目标的 `Info.plist` 提供 `NSLocalNetworkUsageDescription`，并在真机上授权访问本地网络。若调试构建必须连接明文端点，按目标系统在该构建的 `NSAppTransportSecurity` 下配置本地网络或指定测试地址的例外。切到日常构建时使用默认 ATS 配置。[Apple ATS 设置](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity) · [局域网 ATS 例外](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) · [局域网授权文案](https://developer.apple.com/documentation/bundleresources/information-property-list/nslocalnetworkusagedescription)
-
 ## 真机检查清单
 
 - [ ] **触控。** 棋盘已有单指拖动、双指捏合和点按选格。验证松开双指时不会误选格子、棋盘外的面板可正常滚动，以及长地名、卡牌目标和操作按钮在小屏幕上可触达。
 - [ ] **安全区。** 在刘海屏、底部手势区和软键盘弹出时检查按钮，并核对 iOS 自动内边距与 CSS 是否重复留白。
-- [ ] **前后台切换。** iOS 封装时接入 `@capacitor/app` 的 `appStateChange`，回到前台时检查连接并复用 WebSocket 重连流程。按[联机时序](ARCHITECTURE.md#八人同步与重连)恢复原座位，收到新的 `state_sync` 后恢复操作。真机验证锁屏、切后台、切换 Wi-Fi 与蜂窝网络，以及凭证失效后能回到大厅。[Capacitor App 事件](https://capacitorjs.com/docs/v8/apis/app)
-- [ ] **应用图标。** iOS 需准备至少 1024 × 1024 的图标源图。在客户端工作区安装 `@capacitor/assets` 后，按官方文件命名放入 `apps/client/assets` 并运行 `npx capacitor-assets generate`。检查 Android 和 iOS 主屏图标的实际裁切。[Capacitor 图标生成](https://capacitorjs.com/docs/v8/guides/splash-screens-and-icons)
-- [ ] **横竖屏。** Android 支持横竖屏切换，iOS 在 App 目标设置 Supported Device Orientations。验证旋转、iPad 分屏和 Android 大屏上的棋盘与操作面板布局，系统可能在大屏或多任务模式下放宽锁定。[Capacitor 屏幕方向](https://capacitorjs.com/docs/v8/guides/screen-orientation)
+- [ ] **离线启动。** 从主屏幕打开并确认「已可离线」，关闭游戏后开启飞行模式，再从图标进入 AI 对局。
+- [ ] **联机。** 在 iPhone 和安卓间互换房主，核对邀请码、准备和掷骰同步。房主保持前台，客人短时切换网络后检查座位恢复。
+- [ ] **横竖屏。** 旋转手机，确认棋盘、操作面板和弹窗可见。

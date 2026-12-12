@@ -48,8 +48,12 @@ function readSession(): RoomSession | null {
   return null
 }
 
+function manualServer() {
+  return import.meta.env.MODE === 'ios' || window.location.hostname === 'game.localhost'
+}
+
 function getDefaultServerUrl(): string {
-  if (window.location.hostname === 'game.localhost') return ''
+  if (manualServer()) return ''
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.hostname || 'localhost'}:3001`
 }
@@ -71,7 +75,7 @@ export class WsClient {
   start(handlers: ConnectionHandlers): () => void {
     this.handlers = handlers
     queueMicrotask(() => {
-      if (this.handlers === handlers && (this.session || window.location.hostname !== 'game.localhost')) this.connect(this.serverUrl)
+      if (this.handlers === handlers && (this.session || !manualServer())) this.connect(this.serverUrl)
     })
     return () => {
       this.stopSocket()

@@ -468,9 +468,13 @@ body { margin: 0; }
   .mo-player-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mo-game-brand h1 { font-size: 18px; }
   .mo-game-room span { display: none; }
-  .mo-game .mo-chat-form input, .mo-ui.mo-dialog input, .mo-ui.mo-dialog select, .mo-lobby :where(input, select) { font-size: 16px; }
   .mo-dialog { padding: 11px; }
   .mo-leaderboard .mo-avatar { width: 22px; height: 22px; font-size: 11px; }
+}
+
+@media (pointer: coarse), (width < 570px) {
+  .mo-game .mo-chat-form input, .mo-ui.mo-dialog input, .mo-ui.mo-dialog select,
+  .mo-ui.mo-lobby input, .mo-ui.mo-lobby select { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
