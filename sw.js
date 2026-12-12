@@ -1,5 +1,5 @@
-const version = 'a1ac550aa119143e'
-const files = ["assets/index-DBREX4ur.css","assets/index-caoLThaZ.js","assets/mqtt.esm-BbOCjl7P.js","dice-180.png","dice-192.png","dice-512.png","index.html","manifest.webmanifest"]
+const version = 'ac049b48a7c51c48'
+const files = ["assets/index-DiLbD5Ll.css","assets/index-nM5VYhi-.js","dice-180.png","dice-192.png","dice-512.png","index.html","manifest.webmanifest"]
 const prefix = 'monopoly-8p:' + self.registration.scope
 const cacheName = prefix + version
 
