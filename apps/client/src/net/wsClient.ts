@@ -13,7 +13,7 @@ interface RoomSession {
   sessionToken: string
 }
 
-interface ConnectionHandlers {
+export interface ConnectionHandlers {
   onStatus: (status: ConnectionStatus) => void
   onMessage: (message: ServerMessage) => void
   onLeaveRoom: () => void
@@ -49,6 +49,7 @@ function readSession(): RoomSession | null {
 }
 
 function getDefaultServerUrl(): string {
+  if (window.location.hostname === 'game.localhost') return ''
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.hostname || 'localhost'}:3001`
 }
@@ -70,7 +71,7 @@ export class WsClient {
   start(handlers: ConnectionHandlers): () => void {
     this.handlers = handlers
     queueMicrotask(() => {
-      if (this.handlers === handlers) this.connect(this.serverUrl)
+      if (this.handlers === handlers && (this.session || window.location.hostname !== 'game.localhost')) this.connect(this.serverUrl)
     })
     return () => {
       this.stopSocket()

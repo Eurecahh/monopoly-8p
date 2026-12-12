@@ -14,6 +14,7 @@ export function BoardCanvas(props: BoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<BoardRenderer | null>(null)
   const viewport = useViewport(canvasRef, onSelectTile)
+  const atOpening = state.turnNumber === 1 && state.phase === 'waiting_roll' && state.players.every(player => player.position === 0)
   const activeTileId = state.players.find(player => player.id === state.currentPlayerId)?.position
 
   useLayoutEffect(() => {
@@ -48,8 +49,8 @@ export function BoardCanvas(props: BoardCanvasProps) {
   }, [props])
 
   useLayoutEffect(() => {
-    if (autoFollowActivePlayer && activeTileId !== undefined) viewport.focusTile(activeTileId)
-  }, [activeTileId, autoFollowActivePlayer, state.currentPlayerId, state.roomId, viewport])
+    if (!atOpening && autoFollowActivePlayer && activeTileId !== undefined) viewport.focusTile(activeTileId)
+  }, [atOpening, activeTileId, autoFollowActivePlayer, state.currentPlayerId, state.roomId, viewport])
 
   return (
     <div className={className ? `monopoly-board-canvas ${className}` : 'monopoly-board-canvas'}>

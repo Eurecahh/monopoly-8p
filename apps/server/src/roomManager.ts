@@ -1,11 +1,10 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
-import { addPlayer, applyAction, createGameState, removePlayer } from '@monopoly/engine'
+import { addPlayer, applyAction, createGameState, removePlayer, TurnScheduler } from '@monopoly/engine'
 import type { EngineState } from '@monopoly/engine'
 import { PROTOCOL_VERSION } from '@monopoly/shared'
 import type { ClientMessage, LobbyRoomInfo, ServerMessage } from '@monopoly/shared'
 import { WebSocket } from 'ws'
 import type { RawData } from 'ws'
-import { TurnScheduler } from './turnScheduler.js'
 
 const EMPTY_ROOM_TIMEOUT_MS = 10 * 60 * 1000
 const MAX_CHAT_LENGTH = 200

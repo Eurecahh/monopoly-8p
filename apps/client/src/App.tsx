@@ -1,14 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { CHARACTERS, MAPS } from '@monopoly/shared'
 import { BoardCanvas } from './canvas'
 import { GameLayout, LobbyView } from './components'
+import { OfflineGame } from './net/offlineGame'
 import { WsClient } from './net/wsClient'
 import { canManageTurn, GameStoreProvider, getHighlightedTileIds, useGameStore } from './store/gameStore'
 
-function GameApp({ client }: { client: WsClient }) {
+interface GameAppProps {
+  client: WsClient | OfflineGame
+  onOffline: (name: string, mapId: number) => void
+  onLeave: () => void
+}
+
+function GameApp({ client, onOffline, onLeave }: GameAppProps) {
   const { state, dispatch, handleServerMessage, selectTile, sendMessage } = useGameStore()
   const { gameState, playerId, pendingCard, connectionStatus } = state
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [gameState?.status])
+
+  const connect = client instanceof WsClient ? client.connect : undefined
   useEffect(() => client.start({
     onStatus: status => dispatch({ type: 'set_connection_status', status }),
     onMessage: handleServerMessage,
@@ -38,14 +50,14 @@ function GameApp({ client }: { client: WsClient }) {
   }, [connectionStatus, gameState, playerId, sendMessage])
 
   if (!state.roomId || !gameState || gameState.status === 'lobby') {
-    return <LobbyView onConnect={client.connect} onLeaveRoom={client.returnToLobby} />
+    return <LobbyView onConnect={connect} onOffline={onOffline} onLeaveRoom={onLeave} />
   }
 
   const tiles = MAPS[gameState.settings.mapId].tiles
   return (
-    <GameLayout tiles={tiles} onReturnToLobby={client.returnToLobby} boardSlot={
+    <GameLayout tiles={tiles} onReturnToLobby={onLeave} boardSlot={
       <>
-        {connectionStatus === 'disconnected' && gameState.status === 'playing' && (
+        {client instanceof WsClient && connectionStatus === 'disconnected' && gameState.status === 'playing' && (
           <div className="mo-controls-row">
             <button type="button" onClick={() => client.connect(client.serverUrl)}>重新连接</button>
           </div>
@@ -60,10 +72,13 @@ function GameApp({ client }: { client: WsClient }) {
 }
 
 export default function App() {
-  const [client] = useState(() => new WsClient())
+  const [online] = useState(() => new WsClient())
+  const [offline, setOffline] = useState<OfflineGame | null>(null)
+  const client = offline ?? online
   return (
-    <GameStoreProvider sendMessage={client.send} initialState={{ serverUrl: client.serverUrl }}>
-      <GameApp client={client} />
+    <GameStoreProvider key={offline ? 'local' : 'online'} sendMessage={client.send} initialState={{ serverUrl: online.serverUrl, offline: !!offline }}>
+      <GameApp client={client} onOffline={(name, mapId) => setOffline(new OfflineGame(name, mapId))}
+        onLeave={offline ? () => setOffline(null) : online.returnToLobby} />
     </GameStoreProvider>
   )
 }

@@ -1,5 +1,6 @@
-import { applyAction, decideBotAction } from '@monopoly/engine'
-import type { EngineState } from '@monopoly/engine'
+import { applyAction } from './engine.js'
+import { decideBotAction } from './ai.js'
+import type { EngineState } from './state.js'
 import type { ClientMessage } from '@monopoly/shared'
 
 const MAX_AUTOMATIC_STEPS = 128

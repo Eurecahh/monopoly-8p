@@ -48,9 +48,9 @@ export function GameLayout({ boardSlot, tiles, onReturnToLobby }: GameLayoutProp
     <main className="mo-ui mo-game">
       <header className="mo-game-header">
         <div className="mo-game-brand"><span aria-hidden="true">◆</span><h1>大富翁</h1></div>
-        <div className="mo-game-room"><strong>{game.roomName}</strong><span>{game.roomId} · {MAPS[game.settings.mapId].name}</span></div>
+        <div className="mo-game-room"><strong>{MAPS[game.settings.mapId].name}</strong>{!state.offline && <span>{game.roomName} · {game.roomId}</span>}</div>
         <span className={`mo-connection mo-connection--${state.connectionStatus}`} role="status">
-          <i />{connected ? '已连接' : state.connectionStatus === 'connecting' ? '连接中' : '离线'}
+          <i />{state.offline ? '离线对战' : connected ? '已连接' : state.connectionStatus === 'connecting' ? '连接中' : '离线'}
         </span>
       </header>
       <div className="mo-game-grid">

@@ -6,7 +6,7 @@ const tabs = [{ id: 'log', label: '对局战报' }, { id: 'chat', label: '房间
 const clockFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' })
 
 export function LogAndChatPanel({ game }: { game: GameState }) {
-  const { state: { chatMessages, connectionStatus }, sendMessage } = useGameStore()
+  const { state: { chatMessages, connectionStatus, offline }, sendMessage } = useGameStore()
   const [tab, setTab] = useState<'log' | 'chat'>('log')
   const [text, setText] = useState('')
   const id = useId()
@@ -23,7 +23,7 @@ export function LogAndChatPanel({ game }: { game: GameState }) {
   return (
     <section className="mo-panel mo-activity">
       <div className="mo-activity-tabs" role="tablist" aria-label="房间动态">
-        {tabs.map(({ id: key, label }, index) => (
+        {tabs.filter(tab => !offline || tab.id === 'log').map(({ id: key, label }, index) => (
           <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-panel`}
             aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
             ref={element => { tabButtons.current[index] = element }} onClick={() => setTab(key)}

@@ -14,7 +14,8 @@ const roomStatusNames: Record<GameState['status'], string> = {
 }
 
 export interface LobbyViewProps {
-  onConnect: (serverUrl: string) => void
+  onOffline: (name: string, mapId: number) => void
+  onConnect?: (serverUrl: string) => void
   onLeaveRoom: () => void
 }
 
@@ -90,7 +91,7 @@ function RoomSettingsEditor({ game, disabled }: { game: GameState; disabled: boo
 }
 
 function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => void }) {
-  const { state: { playerId, connectionStatus, errorMessage }, sendMessage, dispatch } = useGameStore()
+  const { state: { playerId, connectionStatus, errorMessage, offline }, sendMessage, dispatch } = useGameStore()
   const [fillRequested, setFillRequested] = useState(false)
   const [copied, setCopied] = useState(false)
   const lastFillRequest = useRef('')
@@ -138,10 +139,12 @@ function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => 
       <header className="mo-lobby-heading">
         <div><p className="mo-kicker">房间准备厅</p><h1>{game.roomName}</h1></div>
         <div className="mo-room-code">
-          <label>房号<input ref={roomCode} value={game.roomId} readOnly /></label>
-          <button type="button" onClick={() => void copyRoomId()}>{copied ? '已复制' : '复制房号'}</button>
+          {!offline && <>
+            <label>房号<input ref={roomCode} value={game.roomId} readOnly /></label>
+            <button type="button" onClick={() => void copyRoomId()}>{copied ? '已复制' : '复制房号'}</button>
+          </>}
           <button type="button" className="mo-danger-text" onClick={onLeaveRoom}>退出房间</button>
-          <ConnectionBadge status={connectionStatus} />
+          {!offline && <ConnectionBadge status={connectionStatus} />}
         </div>
       </header>
       <div className="mo-ready-layout">
@@ -216,7 +219,7 @@ function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => 
   )
 }
 
-export function LobbyView({ onConnect, onLeaveRoom }: LobbyViewProps) {
+export function LobbyView({ onConnect, onLeaveRoom, onOffline }: LobbyViewProps) {
   const { state, dispatch, sendMessage } = useGameStore()
   const [playerName, setPlayerName] = useState('')
   const [roomName, setRoomName] = useState('')
@@ -248,7 +251,7 @@ export function LobbyView({ onConnect, onLeaveRoom }: LobbyViewProps) {
       return
     }
     dispatch({ type: 'set_server_url', serverUrl: url })
-    onConnect(url)
+    onConnect?.(url)
   }
 
   if (state.gameState?.status === 'lobby') {
@@ -266,11 +269,18 @@ export function LobbyView({ onConnect, onLeaveRoom }: LobbyViewProps) {
       </header>
       <div className="mo-lobby-layout">
         <div className="mo-lobby-settings">
+          <section className="mo-panel mo-solo">
+            <SectionHeading aside="无需网络">离线对战</SectionHeading>
+            <MapPicker value={settings.mapId} onChange={mapId => setSettings({ ...settings, mapId })} />
+            <button type="button" className="mo-primary mo-wide" onClick={() => onOffline(playerName.trim() || '旅行家', settings.mapId)}>
+              与 AI 对战
+            </button>
+          </section>
           <section className="mo-panel">
             <SectionHeading>联机设置</SectionHeading>
             <form className="mo-form" onSubmit={connect}>
               <label>服务器地址
-                <input type="url" value={state.serverUrl} required placeholder="ws://localhost:3001" spellCheck={false}
+                <input type="url" value={state.serverUrl} required placeholder="ws://192.168.1.20:3001" spellCheck={false}
                   disabled={state.connectionStatus === 'connecting'}
                   onChange={event => dispatch({ type: 'set_server_url', serverUrl: event.currentTarget.value })} />
               </label>

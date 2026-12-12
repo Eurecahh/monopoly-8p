@@ -180,6 +180,8 @@ body { margin: 0; }
 }
 .mo-ready-layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 335px); }
 .mo-lobby-settings { display: grid; gap: 14px; }
+.mo-solo { background: linear-gradient(125deg, #234b40, #152b28); border-color: var(--gold-line); }
+.mo-solo button { margin-top: 14px; }
 .mo-map-picker { display: grid; gap: 6px; grid-column: 1 / -1; min-width: 0; }
 .mo-map-picker small { color: var(--muted); }
 .mo-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -438,7 +440,7 @@ body { margin: 0; }
   .mo-players { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
   .mo-hand { grid-column: 1; grid-row: 3; }
   .mo-ready-layout { grid-template-columns: minmax(0, 1fr); }
-  .mo-game :where(.mo-controls-row, .mo-hand-grid) button, .mo-lobby :where(button) { min-height: 36px; }
+  .mo-game :where(.mo-controls-row, .mo-hand-grid) button, .mo-lobby :where(button) { min-height: 44px; }
 }
 
 @media (width < 570px) {

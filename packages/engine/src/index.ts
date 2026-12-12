@@ -6,3 +6,4 @@ export {
 export type { CreateGameStateOptions } from './lobby.js'
 export { nextRandom, randomInt } from './rng.js'
 export type { ActionResult, EngineContent, EngineEvent, EngineState } from './state.js'
+export { TurnScheduler } from './turnScheduler.js'

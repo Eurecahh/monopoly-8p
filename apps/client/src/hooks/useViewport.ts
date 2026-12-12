@@ -53,10 +53,16 @@ export class BoardViewport {
   focusTile(tileId: number): void {
     const rect = getTileRect(tileId)
     if (!rect) return
+    const zoom = Math.max(1.35, this.camera.zoom)
+    const scale = this.scale * zoom / this.camera.zoom
+    const focus = (center: number, size: number) => {
+      const half = Math.min(BOARD_CENTER, size / (2 * scale))
+      return Math.max(half, Math.min(BOARD_WORLD_SIZE - half, center))
+    }
     this.animateTo({
-      x: rect.x + rect.width / 2,
-      y: rect.y + rect.height / 2,
-      zoom: Math.max(1.35, this.camera.zoom),
+      x: focus(rect.x + rect.width / 2, this.width),
+      y: focus(rect.y + rect.height / 2, this.height),
+      zoom,
     })
   }
 
