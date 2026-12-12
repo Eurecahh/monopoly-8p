@@ -48,7 +48,7 @@ function readSession(): RoomSession | null {
   return null
 }
 
-function manualServer() {
+export function manualServer() {
   return import.meta.env.MODE === 'ios' || window.location.hostname === 'game.localhost'
 }
 

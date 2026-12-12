@@ -3,6 +3,7 @@ import type { CSSProperties, FormEvent } from 'react'
 import { CHARACTERS, DEFAULT_ROOM_SETTINGS, MAPS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
 import type { GameState, RoomSettings } from '@monopoly/shared'
 import type { InternetOptions } from '../net/internetGame'
+import { manualServer } from '../net/wsClient'
 import { formatCode, normalizeCode } from '../net/relay'
 import { useGameStore } from '../store/gameStore'
 import type { ConnectionStatus } from '../store/gameStore'
@@ -249,11 +250,27 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
   const [playerName, setPlayerName] = useState('')
   const [invite, setInvite] = useState('')
   const [joining, setJoining] = useState(false)
+  const [showServer, setShowServer] = useState(!manualServer())
   const [roomName, setRoomName] = useState('')
   const [roomId, setRoomId] = useState('')
   const [settings, setSettings] = useState<RoomSettings>({ ...DEFAULT_ROOM_SETTINGS })
   const nickname = useRef<HTMLInputElement>(null)
   const connected = state.connectionStatus === 'connected'
+
+  function startInternet(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const code = normalizeCode(invite)
+    if (joining && !code) {
+      dispatch({ type: 'set_error', message: '请输入房主分享的 16 位邀请码。' })
+      return
+    }
+    if (!window.crypto?.subtle || !window.crypto.randomUUID || !window.structuredClone) {
+      dispatch({ type: 'set_error', message: '当前环境不支持加密联机，请用新版 Safari 打开 HTTPS 游戏网址或更新安卓系统 WebView。' })
+      return
+    }
+    const name = playerName.replace(/[<>]/g, '').trim().slice(0, 24) || (joining ? '旅行家' : '房主')
+    onInternet({ name, mapId: settings.mapId, code: joining ? code : undefined })
+  }
 
   function enteredNickname() {
     const name = playerName.trim()
@@ -297,24 +314,11 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
       <header className="mo-lobby-heading">
         <h1>大富翁</h1>
       </header>
-      <div className="mo-lobby-layout">
+      <div className={connected || !manualServer() ? 'mo-lobby-layout' : 'mo-lobby-layout mo-phone-layout'}>
         <div className="mo-lobby-settings">
           <section className="mo-panel mo-internet">
             <SectionHeading aside="2–8 人">互联网联机</SectionHeading>
-            <div className="mo-room-tabs">
-              <button type="button" aria-pressed={!joining} onClick={() => setJoining(false)}>我要开房</button>
-              <button type="button" aria-pressed={joining} onClick={() => setJoining(true)}>加入好友</button>
-            </div>
-            <form className="mo-form" onSubmit={event => {
-              event.preventDefault()
-              const code = normalizeCode(invite)
-              if (joining && !code) {
-                dispatch({ type: 'set_error', message: '请输入房主分享的 16 位邀请码。' })
-                return
-              }
-              const name = playerName.replace(/[<>]/g, '').trim().slice(0, 24) || (joining ? '旅行家' : '房主')
-              onInternet({ name, mapId: settings.mapId, code: joining ? code : undefined })
-            }}>
+            <form className="mo-form" onSubmit={startInternet}>
               <label>游戏昵称
                 <input value={playerName} maxLength={24} placeholder={joining ? '旅行家' : '房主'}
                   onChange={event => setPlayerName(event.currentTarget.value)} />
@@ -323,7 +327,10 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
                 <input value={invite} placeholder="粘贴或输入 16 位邀请码" autoCapitalize="characters"
                   autoCorrect="off" spellCheck={false} onChange={event => setInvite(event.currentTarget.value.toUpperCase())} />
               </label> : <MapPicker value={settings.mapId} onChange={mapId => setSettings({ ...settings, mapId })} />}
-              <button className="mo-primary mo-wide" type="submit">{joining ? '加入好友房间' : '手机开房'}</button>
+              <div className="mo-room-actions">
+                <button className="mo-primary" type="submit">{joining ? '加入好友房间' : '手机开房'}</button>
+                <button type="button" onClick={() => setJoining(!joining)}>{joining ? '返回开房' : '加入好友'}</button>
+              </div>
               <p className="mo-muted">{joining ? '可以使用不同的 Wi-Fi 或手机流量。' : '开房后分享邀请码即可一起玩。请保持游戏在前台。'}</p>
             </form>
           </section>
@@ -334,7 +341,12 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
               与 AI 对战
             </button>
           </section>
-          <section className="mo-panel">
+          {manualServer() && !connected && (
+            <button type="button" aria-expanded={showServer} onClick={() => setShowServer(!showServer)}>
+              {showServer ? '收起电脑联机' : '连接电脑服务器'}
+            </button>
+          )}
+          {(showServer || connected) && <section className="mo-panel">
             <SectionHeading aside={<ConnectionBadge status={state.connectionStatus} />}>连接电脑服务器</SectionHeading>
             <form className="mo-form" onSubmit={connect}>
               <label>服务器地址
@@ -350,9 +362,9 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
                 {connected ? '重新连接' : '连接服务器'}
               </button>
             </form>
-          </section>
-          <section className="mo-panel">
-            <SectionHeading>创建房间</SectionHeading>
+          </section>}
+          {connected && <section className="mo-panel">
+            <SectionHeading>在电脑服务器创建房间</SectionHeading>
             <form className="mo-form" onSubmit={event => {
               event.preventDefault()
               const name = enteredNickname()
@@ -362,9 +374,9 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
               <RoomSettingsFields settings={settings} onChange={setSettings} />
               <button type="submit" className="mo-primary" disabled={!connected || !roomName.trim()}>创建房间</button>
             </form>
-          </section>
+          </section>}
         </div>
-        <section className="mo-panel mo-room-list">
+        {(connected || !manualServer()) && <section className="mo-panel mo-room-list">
           <SectionHeading aside={connected ? `${state.rooms.length} 个房间` : undefined}>在线房间</SectionHeading>
           <form className="mo-join-form" onSubmit={event => { event.preventDefault(); joinRoom(roomId) }}>
             <label>按房号加入<input value={roomId} required maxLength={6} autoCapitalize="characters" spellCheck={false}
@@ -382,7 +394,7 @@ export function LobbyView({ onConnect, onLeaveRoom, onOffline, onInternet }: Lob
               </li>
             ))}
           </ul> : <div className="mo-empty">{connected ? '暂无在线房间，可以创建一个新房间。' : '连接服务器后查看房间。'}</div>}
-        </section>
+        </section>}
       </div>
       <ErrorToast />
     </main>

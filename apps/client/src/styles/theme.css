@@ -181,8 +181,8 @@ body { margin: 0; }
 .mo-ready-layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 335px); }
 .mo-lobby-settings { display: grid; gap: 14px; }
 .mo-internet { background: linear-gradient(125deg, #233951, #131e33); border-color: var(--gold-line); }
-.mo-room-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
-.mo-room-tabs button[aria-pressed=true] { background: #124e47; color: #baf5d8; border-color: #7accac; }
+.mo-lobby-layout.mo-phone-layout { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+.mo-room-actions { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
 .mo-internet :where(button, input, select) { min-height: 44px; }
 .mo-waiting { max-width: 380px; margin: 22vh auto; text-align: center; }
 .mo-room-code label:has(.mo-invite) { flex: 1 0 100%; }

@@ -1,4 +1,4 @@
-import type { MqttClient } from 'mqtt'
+import { connect, type MqttClient } from 'mqtt'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const encoder = new TextEncoder()
@@ -24,6 +24,14 @@ function base64(bytes: Uint8Array) {
   return btoa(binary)
 }
 
+const digest = (text: string) => crypto.subtle.digest('SHA-256', encoder.encode(text))
+
+export async function roomTopic(code: string) {
+  // MQTT reserves + for wildcards and / for topic boundaries.
+  const hash = base64(new Uint8Array(await digest('room/' + code)))
+  return 'monopoly8p/v1/' + hash.replaceAll('/', '_').replaceAll('+', '-')
+}
+
 interface Envelope<T> {
   sender: string
   seq: number
@@ -43,24 +51,32 @@ export class Relay<T> {
   constructor(private readonly sender: string, private readonly host: boolean) {}
 
   async open(code: string, ready: () => void, offline: () => void, receive: (id: string, body: T) => void) {
-    const { connect } = await import('mqtt')
-    const digest = (text: string) => crypto.subtle.digest('SHA-256', encoder.encode(text))
-    const topic = 'monopoly8p/v1/' + base64(new Uint8Array(await digest('room/' + code))).replaceAll('/', '_')
+    const topic = await roomTopic(code)
     this.key = await crypto.subtle.importKey('raw', await digest('key/' + code), 'AES-GCM', false, ['encrypt', 'decrypt'])
     if (this.stopped) return
     this.outbound = topic + (this.host ? '/down' : '/up')
     const inbound = topic + (this.host ? '/up' : '/down')
-    const client = this.client = connect('wss://broker.emqx.io:8084/mqtt', {
-      keepalive: 12, reconnectPeriod: 2000, connectTimeout: 10000, resubscribe: false,
+    const client = this.client = connect({
+      protocol: 'wss', path: '/mqtt',
+      servers: [{ host: 'broker-cn.emqx.io', port: 8084 }, { host: 'broker.emqx.io', port: 8084 }],
+      keepalive: 12, reconnectPeriod: 1000, connectTimeout: 6000, resubscribe: false,
     })
+    let subscriptionTimer: number | undefined
     client.on('connect', () => {
+      // MQTT's connectTimeout stops at CONNACK, before the room subscription is confirmed.
+      const stream = client.stream
+      subscriptionTimer = window.setTimeout(() => stream.destroy(), 5000)
       client.subscribe(inbound, { qos: 1 }, (error, grants) => {
-        if (this.stopped) return
-        if (error || grants?.[0]?.qos === 128) offline()
+        if (this.stopped || stream !== client.stream) return
+        window.clearTimeout(subscriptionTimer)
+        if (error || !grants?.length || grants[0].qos === 128) stream.destroy()
         else ready()
       })
     })
-    client.on('close', () => { if (!this.stopped) offline() })
+    client.on('close', () => {
+      window.clearTimeout(subscriptionTimer)
+      if (!this.stopped) offline()
+    })
     client.on('error', () => { if (!this.stopped && !client.connected) offline() })
     client.on('message', (path, payload, packet) => {
       if (path !== inbound || packet.retain || payload.length > 256000) return

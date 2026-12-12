@@ -55,7 +55,8 @@ function GameApp({ client, onOffline, onInternet, onLeave }: GameAppProps) {
   if (client instanceof InternetGame && !gameState) {
     return <main className="mo-ui mo-lobby">
       <section className="mo-panel mo-form mo-waiting">
-        <h2>{client.host ? '正在创建互联网房间…' : '正在连接房主…'}</h2>
+        <h2 role="status">{client.host ? '正在创建互联网房间…' : '正在连接房主…'}</h2>
+        <p className="mo-muted">连接不通时会自动切换线路，请保持游戏在前台。</p>
         <button type="button" onClick={onLeave}>取消</button>
       </section>
     </main>

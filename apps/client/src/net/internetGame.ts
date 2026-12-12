@@ -153,13 +153,13 @@ export class InternetGame {
       if (this.host) fromGuest(id, packet)
       else fromHost(packet)
     }).catch(() => {
-      if (this.relay === relay) this.exit('无法启用加密联机，请更新系统 WebView 或使用 HTTPS 打开游戏。')
+      if (this.relay === relay) this.exit('无法启用加密联机，请使用最新版 Safari 或安卓客户端打开。')
     })
 
     const timer = window.setInterval(() => {
       const now = Date.now()
       if (!available) {
-        if (now - disconnectedAt > 30000) this.exit('互联网连接失败，请检查网络后重试。')
+        if (now - disconnectedAt > 30000) this.exit('两条联机线路均未接通，请切换 Wi-Fi 或手机流量后重试。')
         return
       }
       if (this.host) {
