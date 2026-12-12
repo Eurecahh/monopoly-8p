@@ -2,7 +2,8 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer } from 'ws'
-import { RoomManager } from './roomManager.js'
+import { RoomManager } from '@monopoly/engine'
+import { connectSocket } from './roomManager.js'
 
 export interface MonopolyServerOptions {
   port?: number
@@ -28,7 +29,7 @@ export async function createMonopolyServer({
   server.listen(port, host)
   await once(server, 'listening')
   const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 })
-  wss.on('connection', (socket) => rooms.connect(socket))
+  wss.on('connection', (socket) => connectSocket(rooms, socket))
 
   let closing: Promise<void> | undefined
   function close(): Promise<void> {

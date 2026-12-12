@@ -4,7 +4,7 @@
 
 ## Android
 
-客户端使用系统 WebView 加载 APK 内的静态资源。最低安装版本为 Android 8.0，需要支持 `structuredClone` 等现代网页功能的新版 WebView。应用可直接通过 `ws://` 连接局域网房主，公网连接使用 `wss://`。地址填写见[项目首页](../README.md#局域网联机)。
+客户端使用系统 WebView 加载 APK 内的静态资源。最低安装版本为 Android 8.0，需要支持 `structuredClone` 等现代网页功能的新版 WebView。手机开房和加入见[互联网联机](../README.md#手机互联网联机)。使用电脑服务器时，应用可直接通过 `ws://` 连接局域网房主，公网连接使用 `wss://`。地址填写见[项目首页](../README.md#局域网联机)。
 
 ### 生成 APK
 

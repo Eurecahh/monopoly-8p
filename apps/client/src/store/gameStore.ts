@@ -11,6 +11,7 @@ export type ChatMessage = Extract<ServerMessage, { type: 'chat' }>
 export type SendMessage = (message: ClientMessage) => boolean | void
 
 export interface ClientGameState {
+  invite: string | null
   offline: boolean
   connectionStatus: ConnectionStatus
   serverUrl: string
@@ -42,6 +43,7 @@ export type GameStoreAction =
   | { type: 'set_error'; message: string | null }
 
 export const initialGameStoreState: ClientGameState = {
+  invite: null,
   offline: false,
   connectionStatus: 'disconnected',
   serverUrl: 'ws://localhost:3001',

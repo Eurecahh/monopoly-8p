@@ -47,6 +47,7 @@ export function ActionBar({ game, tiles, canTrade, onTrade, onLeaveRoom }: Actio
   const player = game.players.find(candidate => candidate.id === state.playerId)
   const activePlayer = getDecisionPlayer(game)
   const connected = state.connectionStatus === 'connected'
+  const hosting = state.invite && game.hostId === state.playerId
   const inGame = game.status === 'playing' && connected && !!player && !player.bankrupt
   const myTurn = inGame && game.currentPlayerId === player?.id
   const purchase = tiles.find(tile => tile.id === game.pendingPurchaseTileId)
@@ -139,7 +140,7 @@ export function ActionBar({ game, tiles, canTrade, onTrade, onLeaveRoom }: Actio
       )}
       {showLeaveRoom && game.status === 'playing' && (
         <Dialog title="退出房间" onClose={() => setShowLeaveRoom(false)}>
-          <p>{state.offline ? '退出后将结束本次离线对局。' : '退出后将清除重连会话，你的座位将由 AI 接管。'}</p>
+          <p>{state.offline ? '退出后将结束本次离线对局。' : hosting ? '你是房主，退出将解散房间并结束所有人的对局。' : '退出后将清除重连会话，你的座位将由 AI 接管。'}</p>
           <div className="mo-dialog-actions">
             <button type="button" autoFocus onClick={() => setShowLeaveRoom(false)}>继续游戏</button>
             <button type="button" className="mo-danger" onClick={() => {
