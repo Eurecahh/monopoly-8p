@@ -84,14 +84,14 @@ export interface ItemCardDef {
 }
 
 export type EventCardEffect =
-  | { type: 'cash'; amount: number }
+  | { type: 'cash' | 'cash_per_asset' | 'cash_per_card' | 'cash_per_pip' | 'cash_percent'; amount: number }
   | { type: 'cash_per_player'; amount: number }
   | { type: 'move_to'; tileId: number; collectStartBonus: boolean }
   | { type: 'move_by'; steps: number }
   | { type: 'go_to_jail' }
   | { type: 'go_to_hospital' }
   | { type: 'property_repairs'; perHouse: number; perHotel: number }
-  | { type: 'receive_item'; cardType: ItemCardType }
+  | { type: 'receive_item'; cardType: ItemCardType; bonus?: number }
 
 export interface EventCardDef {
   id: string

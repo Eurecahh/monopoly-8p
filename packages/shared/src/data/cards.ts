@@ -1,3 +1,4 @@
+import { travelEvents } from './travelEvents.js'
 import type { EventCardDef, ItemCardDef } from '../types/game.js'
 
 export const ITEM_CARDS: readonly ItemCardDef[] = [
@@ -12,6 +13,7 @@ export const ITEM_CARDS: readonly ItemCardDef[] = [
 ]
 
 export const EVENT_CARDS: readonly EventCardDef[] = [
+  ...travelEvents(ITEM_CARDS),
   {
     id: 'chance_night_market', deck: 'chance', name: '夜市爆单',
     description: '烤串摊排到了街对面，你分到 800 元。',

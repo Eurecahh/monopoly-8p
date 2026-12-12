@@ -195,30 +195,62 @@ const eventCases: Record<string, {
 }
 
 describe('event cards', () => {
-  it('defines an expected result for every card from both default decks', () => {
-    expect(EVENT_CARDS.filter(({ deck }) => deck === 'chance')).toHaveLength(20)
-    expect(EVENT_CARDS.filter(({ deck }) => deck === 'fate')).toHaveLength(20)
-    expect(EVENT_CARDS.map(({ id }) => id).sort()).toEqual(Object.keys(eventCases).sort())
+  it('keeps both decks playable with distinct ids and titles', () => {
+    for (const deck of ['chance', 'fate']) {
+      expect(EVENT_CARDS.filter(card => card.deck === deck)).toHaveLength(110)
+    }
+    expect(new Set(EVENT_CARDS.map(card => card.id)).size).toBe(EVENT_CARDS.length)
+    expect(new Set(EVENT_CARDS.map(card => card.name)).size).toBe(EVENT_CARDS.length)
+    expect(EVENT_CARDS.map(card => card.id)).toEqual(expect.arrayContaining(Object.keys(eventCases)))
   })
 
   it.each(EVENT_CARDS)('applies $id on its matching deck tile', (card) => {
-    const state = game(8)
-    if (card.effect.type === 'property_repairs') {
+    const state = game(8, 2)
+    const effect = card.effect
+    const drawTile = card.deck === 'chance' ? 2 : 22
+    if (effect.type === 'property_repairs' || effect.type === 'cash_per_asset') {
       Object.assign(state.properties[11]!, { ownerId: HOST, level: 2 })
       Object.assign(state.properties[13]!, { ownerId: HOST, level: 5 })
       Object.assign(state.properties[14]!, { ownerId: GUEST, level: 4 })
+      Object.assign(state.properties[5]!, { ownerId: HOST, mortgaged: true })
     }
-    const expected = eventCases[card.id]
-    const drawTile = card.deck === 'chance' ? 2 : 22
+    if (effect.type === 'cash_per_card') player(state).cards = ['turtle', 'free_rent', 'roadblock']
+    if (effect.type === 'cash_percent') player(state).cash = 10009
     const otherDeck = EVENT_CARDS.find(({ deck }) => deck !== card.deck)!
     const result = landOn(state, drawTile, HOST, { eventCards: [otherDeck, card] })
+    const expected = eventCases[card.id] ?? {}
+    if (!eventCases[card.id]) {
+      switch (effect.type) {
+        case 'cash': expected.cashDelta = effect.amount; break
+        case 'cash_per_player':
+          expected.cashDelta = 7 * effect.amount
+          expected.opponentDelta = -effect.amount
+          break
+        case 'cash_per_asset': expected.cashDelta = 2 * effect.amount; break
+        case 'cash_per_card': expected.cashDelta = 3 * effect.amount; break
+        case 'cash_percent': expected.cashDelta = 100 * effect.amount; break
+        case 'cash_per_pip':
+          expect(result.log.some(entry => entry.message.includes('掷出 2 点'))).toBe(true)
+          expected.cashDelta = 2 * effect.amount
+          break
+        case 'receive_item':
+          expected.cashDelta = effect.bonus
+          expected.card = effect.cardType
+          break
+        case 'move_by':
+          expected.position = (drawTile + effect.steps + 40) % 40
+          if (state.properties[expected.position]) expected.pendingPurchase = expected.position
+          break
+        default: throw Error(card.id)
+      }
+    }
 
     expect(player(result)).toMatchObject({
       cash: player(state).cash + (expected.cashDelta ?? 0),
       position: expected.position ?? drawTile,
       jailTurns: expected.jailTurns ?? 0,
       hospitalTurns: expected.hospitalTurns ?? 0,
-      cards: expected.card ? [expected.card] : [],
+      cards: expected.card ? [expected.card] : player(state).cards,
     })
     expect(result.phase).toBe(expected.pendingPurchase === undefined ? 'turn_end' : 'awaiting_buy')
     expect(result.pendingPurchaseTileId).toBe(expected.pendingPurchase ?? null)
@@ -226,6 +258,25 @@ describe('event cards', () => {
       expect(opponent.cash).toBe(player(state, opponent.id).cash + (expected.opponentDelta ?? 0))
     }
     expect(result.log.some(({ message }) => message.includes(card.name))).toBe(true)
+  })
+
+  it('keeps the cash prize when the hand is full', () => {
+    const state = game()
+    player(state).cards = Array(MAX_HAND_CARDS).fill('turtle')
+    player(state).position = 39
+    const card = EVENT_CARDS.find(card => card.id === 'chance_math')!
+    const result = act(state, { type: 'roll_dice' }, HOST, { eventCards: [card] })
+    expect(player(result).cards).toEqual(player(state).cards)
+    expect(player(result).cash).toBe(player(state).cash + PASS_START_BONUS + 260)
+  })
+
+  it('settles an unaffordable event through bankruptcy', () => {
+    const state = game()
+    player(state).cash = 1
+    const card = EVENT_CARDS.find(card => card.id === 'fate_bees')!
+    const result = landOn(state, 22, HOST, { eventCards: [card] })
+    expect(player(result).bankrupt).toBe(true)
+    expect(result.winnerId).toBe(GUEST)
   })
 
   it('skips bankrupt seats in a per-player transfer', () => {

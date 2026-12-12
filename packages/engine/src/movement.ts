@@ -60,9 +60,29 @@ function enterHospital(state: GameState, player: PlayerState, tiles: readonly Ti
 function applyEventEffect(state: EngineState, player: PlayerState, effect: EventCardEffect, tiles: readonly TileDef[]): boolean {
   switch (effect.type) {
     case 'cash':
-      if (effect.amount < 0) pay(state, player, -effect.amount, tiles)
-      else player.cash += effect.amount
+    case 'cash_per_asset':
+    case 'cash_per_card':
+    case 'cash_per_pip':
+    case 'cash_percent': {
+      let amount = effect.amount
+      if (effect.type === 'cash_per_asset') {
+        amount *= Object.values(state.properties).filter(property => property?.ownerId === player.id && !property.mortgaged).length
+      } else if (effect.type === 'cash_per_card') {
+        amount *= player.cards.length
+      } else if (effect.type === 'cash_per_pip') {
+        const die = drawInt(state, 6) + 1
+        amount *= die
+        logEvent(state, `事件骰掷出 ${die} 点。`, player.id)
+      } else if (effect.type === 'cash_percent') {
+        amount = Math.trunc(player.cash * amount / 100)
+      }
+      if (effect.type !== 'cash') {
+        logEvent(state, `${player.name} 本次${amount < 0 ? '需支付' : '获得'} ${Math.abs(amount)} 元。`, player.id)
+      }
+      if (amount < 0) pay(state, player, -amount, tiles)
+      else player.cash += amount
       return false
+    }
     case 'cash_per_player':
       for (const other of inSeatOrder(state, player)) {
         if (other.id === player.id || other.bankrupt) continue
@@ -103,6 +123,7 @@ function applyEventEffect(state: EngineState, player: PlayerState, effect: Event
       return false
     }
     case 'receive_item':
+      player.cash += effect.bonus ?? 0
       if (player.cards.length < MAX_HAND_CARDS) player.cards.push(effect.cardType)
       return false
   }
