@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CHARACTERS, DEFAULT_TILES } from '@monopoly/shared'
+import { CHARACTERS, MAPS } from '@monopoly/shared'
 import { BoardCanvas } from './canvas'
 import { GameLayout, LobbyView } from './components'
 import { WsClient } from './net/wsClient'
@@ -41,18 +41,19 @@ function GameApp({ client }: { client: WsClient }) {
     return <LobbyView onConnect={client.connect} onLeaveRoom={client.returnToLobby} />
   }
 
+  const tiles = MAPS[gameState.settings.mapId].tiles
   return (
-    <GameLayout onReturnToLobby={client.returnToLobby} boardSlot={
+    <GameLayout tiles={tiles} onReturnToLobby={client.returnToLobby} boardSlot={
       <>
         {connectionStatus === 'disconnected' && gameState.status === 'playing' && (
           <div className="mo-controls-row">
             <button type="button" onClick={() => client.connect(client.serverUrl)}>重新连接</button>
           </div>
         )}
-        <BoardCanvas state={gameState} tiles={DEFAULT_TILES} characters={CHARACTERS}
+        <BoardCanvas state={gameState} tiles={tiles} characters={CHARACTERS}
           selectedTileId={state.selectedTileId}
-          highlightedTileIds={getHighlightedTileIds(gameState, playerId, pendingCard, DEFAULT_TILES)}
-          speedMultiplier={state.speedMultiplier} autoFollowActivePlayer={state.autoFollow} onSelectTile={selectTile} />
+          highlightedTileIds={getHighlightedTileIds(gameState, playerId, pendingCard, tiles)}
+          speedMultiplier={state.speedMultiplier} autoFollowActivePlayer={state.autoFollow} onSelectTile={id => selectTile(id, tiles)} />
       </>
     } />
   )

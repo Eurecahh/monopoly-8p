@@ -1,4 +1,4 @@
-import { DEFAULT_ROOM_SETTINGS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
+import { DEFAULT_ROOM_SETTINGS, MAPS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
 import type { CharacterDef, GameState, PlayerState, RoomSettings } from '@monopoly/shared'
 import { failure, isInteger, isPurchasable, logEvent, resolveContent, success } from './state.js'
 import type { ActionResult, EngineContent, EngineState } from './state.js'
@@ -17,7 +17,8 @@ function normalizeSettings(current: RoomSettings, patch: Partial<RoomSettings>, 
   for (const key of Object.keys(current) as (keyof RoomSettings)[]) {
     if (Object.hasOwn(patch, key)) settings[key] = patch[key] as number
   }
-  if (!isInteger(settings.maxPlayers, Math.max(MIN_PLAYERS, headcount), MAX_PLAYERS)
+  if (!isInteger(settings.mapId, 0, MAPS.length - 1)
+    || !isInteger(settings.maxPlayers, Math.max(MIN_PLAYERS, headcount), MAX_PLAYERS)
     || !isInteger(settings.startingCash, 0)
     || !isInteger(settings.turnTimeLimitSeconds, 1)
     || !isInteger(settings.auctionTimeLimitSeconds, 1)
@@ -46,7 +47,7 @@ export function createGameState(options: CreateGameStateOptions, content?: Engin
   const settings = normalizeSettings(DEFAULT_ROOM_SETTINGS, options.settings ?? {}, 1)
   if (!settings) throw new RangeError('房间设置无效。')
   if (!Number.isSafeInteger(seed)) throw new RangeError('随机种子必须为整数。')
-  const { tiles } = resolveContent(content)
+  const { tiles } = resolveContent(content, settings.mapId)
   const state: EngineState = {
     roomId, roomName, hostId, settings, seed, rngState: seed >>> 0,
     status: 'lobby', players: [], properties: {}, currentPlayerId: null, turnNumber: 0,
@@ -63,7 +64,7 @@ export function addPlayer(state: GameState, playerId: string, name: string, cont
   if (state.players.some((player) => player.id === playerId)) return failure('duplicate_player', '该玩家已在房间中。')
   if (state.players.length >= state.settings.maxPlayers) return failure('room_full', '房间已满。')
   const next = structuredClone(state)
-  const start = resolveContent(content).tiles.find((tile) => tile.type === 'start')
+  const start = resolveContent(content, state.settings.mapId).tiles.find((tile) => tile.type === 'start')
   if (!next.players.some((player) => player.id === next.hostId && !player.isBot)) next.hostId = playerId
   next.players.push(makePlayer(next, playerId, name, start?.id ?? 0, false))
   return success(state, next)
@@ -83,7 +84,7 @@ export function removePlayer(state: GameState, playerId: string, _content?: Engi
 
 export function selectCharacter(state: GameState, playerId: string, characterId: string, content?: EngineContent): ActionResult {
   if (state.status !== 'lobby') return failure('invalid_phase', '游戏已经开始。')
-  const character = resolveContent(content).characters.find((candidate) => candidate.id === characterId)
+  const character = resolveContent(content, state.settings.mapId).characters.find((candidate) => candidate.id === characterId)
   if (!character || state.players.some((player) => player.id !== playerId && player.characterId === characterId)) {
     return failure('invalid_character', '该角色不存在或已被选择。')
   }
@@ -108,7 +109,7 @@ export function addBot(state: GameState, hostId: string, characterId?: string, c
   if (state.status !== 'lobby') return failure('invalid_phase', '游戏已经开始。')
   if (hostId !== state.hostId) return failure('host_only', '仅房主可以添加电脑玩家。')
   if (state.players.length >= state.settings.maxPlayers) return failure('room_full', '房间已满。')
-  const { characters, tiles } = resolveContent(content)
+  const { characters, tiles } = resolveContent(content, state.settings.mapId)
   const character = characters.find((candidate) => (
     (characterId === undefined || candidate.id === characterId)
     && !state.players.some((player) => player.characterId === candidate.id)
@@ -154,7 +155,7 @@ export function startGame(state: GameState, hostId: string, content?: EngineCont
   if (state.players.some((player) => !player.isBot && player.id !== hostId && !player.ready)) {
     return failure('players_not_ready', '还有玩家未准备。')
   }
-  const { tiles, characters } = resolveContent(content)
+  const { tiles, characters } = resolveContent(content, state.settings.mapId)
   const start = tiles.find((tile) => tile.type === 'start')
   if (!start) return failure('invalid_board', '棋盘缺少起点。')
   const next = structuredClone(state)

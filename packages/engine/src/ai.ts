@@ -122,7 +122,7 @@ export function decideBotAction(state: GameState, playerId: string, content?: En
   if (state.status !== 'playing') return null
   const player = state.players.find((candidate) => candidate.id === playerId && !candidate.bankrupt)
   if (!player) return null
-  const { tiles } = resolveContent(content)
+  const { tiles } = resolveContent(content, state.settings.mapId)
   const reserve = Math.max(100, state.settings.startingCash * 0.15)
   if (state.phase === 'awaiting_auction') {
     const auction = state.auction

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
-import { CHARACTERS, DEFAULT_ROOM_SETTINGS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
+import { CHARACTERS, DEFAULT_ROOM_SETTINGS, MAPS, MAX_PLAYERS, MIN_PLAYERS } from '@monopoly/shared'
 import type { GameState, RoomSettings } from '@monopoly/shared'
 import { useGameStore } from '../store/gameStore'
 import type { ConnectionStatus } from '../store/gameStore'
@@ -22,6 +22,20 @@ function ConnectionBadge({ status }: { status: ConnectionStatus }) {
   return <span className={`mo-connection mo-connection--${status}`} role="status"><i />{connectionNames[status]}</span>
 }
 
+function MapPicker({ value, onChange }: { value: number; onChange: (id: number) => void }) {
+  const current = MAPS[value]
+  return (
+    <div className="mo-map-picker">
+      <label>旅行地图
+        <select value={value} onChange={event => onChange(Number(event.currentTarget.value))}>
+          {MAPS.map(map => <option key={map.id} value={map.id}>{map.id + 1} · {map.name}</option>)}
+        </select>
+      </label>
+      <small>{current.description}</small>
+    </div>
+  )
+}
+
 function RoomSettingsFields({ settings, onChange, minPlayers = MIN_PLAYERS, extended = false }: {
   settings: RoomSettings
   onChange: (settings: RoomSettings) => void
@@ -41,6 +55,7 @@ function RoomSettingsFields({ settings, onChange, minPlayers = MIN_PLAYERS, exte
 
   return (
     <div className="mo-settings-grid">
+      <MapPicker value={settings.mapId} onChange={mapId => onChange({ ...settings, mapId })} />
       <label>房间人数上限
         <select value={settings.maxPlayers} onChange={event => onChange({ ...settings, maxPlayers: Number(event.currentTarget.value) })}>
           {Array.from({ length: MAX_PLAYERS - minPlayers + 1 }, (_, index) => index + minPlayers).map(count =>
@@ -169,7 +184,7 @@ function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => 
           </div>
         </section>
         <section className="mo-panel mo-room-controls">
-          <SectionHeading>{isHost ? '房主控制台' : '房间规则'}</SectionHeading>
+          <SectionHeading aside={isHost ? MAPS[game.settings.mapId].name : undefined}>{isHost ? '房主控制台' : '房间规则'}</SectionHeading>
           {isHost ? <>
             <div className="mo-controls-row">
               <button type="button" disabled={!connected || filling || headcount >= capacity}
@@ -186,6 +201,7 @@ function ReadyRoom({ game, onLeaveRoom }: { game: GameState; onLeaveRoom: () => 
             {!ready && <p className="mo-muted">{headcount < MIN_PLAYERS ? '至少需要 2 人才能开局。' : '正在等待其他玩家准备。'}</p>}
           </> : <>
             <dl className="mo-facts">
+              <div><dt>旅行地图</dt><dd>{MAPS[game.settings.mapId].name}</dd></div>
               <div><dt>初始资金</dt><dd>{money(game.settings.startingCash)}</dd></div>
               <div><dt>回合时限</dt><dd>{game.settings.turnTimeLimitSeconds} 秒</dd></div>
               <div><dt>竞拍时限</dt><dd>{game.settings.auctionTimeLimitSeconds} 秒</dd></div>

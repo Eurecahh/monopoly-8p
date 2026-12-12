@@ -153,7 +153,7 @@ export function settleLanding(state: EngineState, player: PlayerState, content: 
         const deck = eventCards.filter((card) => card.deck === tile.type)
         if (deck.length === 0) return
         const card = deck[drawInt(state, deck.length)]
-        logEvent(state, `${player.name} 抽到「${card.name}」。`, player.id)
+        logEvent(state, `${player.name} 抽到「${card.name}」。${card.description}`, player.id)
         if (!applyEventEffect(state, player, card.effect, tiles)) return
         break
       }

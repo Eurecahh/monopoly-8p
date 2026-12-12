@@ -11,6 +11,7 @@ export const MAX_PROPERTY_LEVEL = 5
 export const JAIL_BAIL = 500
 
 export const DEFAULT_ROOM_SETTINGS: Readonly<RoomSettings> = {
+  mapId: 0,
   maxPlayers: MAX_PLAYERS,
   startingCash: DEFAULT_STARTING_CASH,
   turnTimeLimitSeconds: 60,

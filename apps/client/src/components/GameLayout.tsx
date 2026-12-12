@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { DEFAULT_TILES } from '@monopoly/shared'
+import { MAPS } from '@monopoly/shared'
 import type { TileDef } from '@monopoly/shared'
 import { canManageTurn, isPlayerTargetCard, useGameStore } from '../store/gameStore'
 import { ActionBar } from './ActionBar'
@@ -15,11 +15,11 @@ import { ErrorToast } from './gameUi'
 
 export interface GameLayoutProps {
   boardSlot: ReactNode
-  tiles?: readonly TileDef[]
+  tiles: readonly TileDef[]
   onReturnToLobby: () => void
 }
 
-export function GameLayout({ boardSlot, tiles = DEFAULT_TILES, onReturnToLobby }: GameLayoutProps) {
+export function GameLayout({ boardSlot, tiles, onReturnToLobby }: GameLayoutProps) {
   const { state, dispatch, sendMessage } = useGameStore()
   const [draft, setDraft] = useState<{ turn: number; targetId?: string } | null>(null)
   const game = state.gameState
@@ -48,7 +48,7 @@ export function GameLayout({ boardSlot, tiles = DEFAULT_TILES, onReturnToLobby }
     <main className="mo-ui mo-game">
       <header className="mo-game-header">
         <div className="mo-game-brand"><span aria-hidden="true">◆</span><h1>大富翁</h1></div>
-        <div className="mo-game-room"><strong>{game.roomName}</strong><span>{game.roomId}</span></div>
+        <div className="mo-game-room"><strong>{game.roomName}</strong><span>{game.roomId} · {MAPS[game.settings.mapId].name}</span></div>
         <span className={`mo-connection mo-connection--${state.connectionStatus}`} role="status">
           <i />{connected ? '已连接' : state.connectionStatus === 'connecting' ? '连接中' : '离线'}
         </span>

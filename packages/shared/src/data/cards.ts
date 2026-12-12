@@ -132,4 +132,84 @@ export const EVENT_CARDS: readonly EventCardDef[] = [
     description: '等了三天的快递到了，箱子上画了只龟。获得一张乌龟卡。',
     effect: { type: 'receive_item', cardType: 'turtle' },
   },
+  {
+    id: 'chance_renovation', deck: 'chance', name: '老街焕新',
+    description: '获得一张升级卡。',
+    effect: { type: 'receive_item', cardType: 'build_upgrade' },
+  },
+  {
+    id: 'chance_ferry', deck: 'chance', name: '末班渡船',
+    description: '获得一张传送卡。',
+    effect: { type: 'receive_item', cardType: 'teleport' },
+  },
+  {
+    id: 'chance_parade', deck: 'chance', name: '巡游花车',
+    description: '随车队前进 7 格。',
+    effect: { type: 'move_by', steps: 7 },
+  },
+  {
+    id: 'chance_sponsor', deck: 'chance', name: '冠名赞助',
+    description: '收到赞助费 1350 元。',
+    effect: { type: 'cash', amount: 1350 },
+  },
+  {
+    id: 'chance_festival', deck: 'chance', name: '街坊灯会',
+    description: '给其他每位玩家 80 元布置费。',
+    effect: { type: 'cash_per_player', amount: -80 },
+  },
+  {
+    id: 'chance_insulation', deck: 'chance', name: '加装隔热层',
+    description: '每级房屋付 90 元，酒店每座付 400 元。',
+    effect: { type: 'property_repairs', perHouse: 90, perHotel: 400 },
+  },
+  {
+    id: 'chance_souvenir', deck: 'chance', name: '限定纪念章',
+    description: '其他每位玩家向你支付 160 元。',
+    effect: { type: 'cash_per_player', amount: 160 },
+  },
+  {
+    id: 'chance_stall', deck: 'chance', name: '摊位续约',
+    description: '缴纳摊位费 750 元。',
+    effect: { type: 'cash', amount: -750 },
+  },
+  {
+    id: 'fate_audit', deck: 'fate', name: '账本疑云',
+    description: '获得一张查税卡。',
+    effect: { type: 'receive_item', cardType: 'tax_audit' },
+  },
+  {
+    id: 'fate_shared', deck: 'fate', name: '共享金库',
+    description: '获得一张均富卡。',
+    effect: { type: 'receive_item', cardType: 'equal_wealth' },
+  },
+  {
+    id: 'fate_tide', deck: 'fate', name: '潮水封路',
+    description: '退后 6 格。',
+    effect: { type: 'move_by', steps: -6 },
+  },
+  {
+    id: 'fate_express', deck: 'fate', name: '特快专列',
+    description: '乘快车前进 9 格。',
+    effect: { type: 'move_by', steps: 9 },
+  },
+  {
+    id: 'fate_exhibit', deck: 'fate', name: '珍藏展出',
+    description: '收到展览分成 950 元。',
+    effect: { type: 'cash', amount: 950 },
+  },
+  {
+    id: 'fate_luggage', deck: 'fate', name: '行李超重',
+    description: '补交托运费 350 元。',
+    effect: { type: 'cash', amount: -350 },
+  },
+  {
+    id: 'fate_prize', deck: 'fate', name: '猜谜擂主',
+    description: '其他每位玩家给你 60 元。',
+    effect: { type: 'cash_per_player', amount: 60 },
+  },
+  {
+    id: 'fate_banquet', deck: 'fate', name: '年末答谢宴',
+    description: '请其他每位玩家吃饭，每人花费 130 元。',
+    effect: { type: 'cash_per_player', amount: -130 },
+  },
 ]

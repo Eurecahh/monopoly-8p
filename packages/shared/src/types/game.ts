@@ -172,6 +172,7 @@ export interface GameLogEntry {
 }
 
 export interface RoomSettings {
+  mapId: number
   maxPlayers: number
   startingCash: number
   turnTimeLimitSeconds: number

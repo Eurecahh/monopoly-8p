@@ -114,7 +114,7 @@ export function applyAction(state: GameState, playerId: string, action: ClientMe
   if (!player) return failure('player_not_found', '找不到仍在游戏中的玩家。')
   const ownTurn = next.currentPlayerId === playerId
   const manageablePhase = next.phase === 'waiting_roll' || next.phase === 'awaiting_buy' || next.phase === 'turn_end'
-  const board = resolveContent(content)
+  const board = resolveContent(content, state.settings.mapId)
   switch (action.type) {
     case 'roll_dice':
       if (!ownTurn || next.phase !== 'waiting_roll') return failure('invalid_phase', '当前无法掷骰。')

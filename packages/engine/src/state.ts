@@ -1,4 +1,4 @@
-import { CHARACTERS, DEFAULT_TILES, EVENT_CARDS, ITEM_CARDS } from '@monopoly/shared'
+import { CHARACTERS, MAPS, EVENT_CARDS, ITEM_CARDS } from '@monopoly/shared'
 import type {
   CharacterDef, EventCardDef, GameLogEntry, GameState, ItemCardDef, PlayerState, TileDef, TurnPhase,
 } from '@monopoly/shared'
@@ -20,9 +20,9 @@ export type ActionResult =
   | { ok: true; state: EngineState; events: EngineEvent[] }
   | { ok: false; code: string; message: string }
 
-export function resolveContent(content: EngineContent = {}): Required<EngineContent> {
+export function resolveContent(content: EngineContent = {}, mapId = 0): Required<EngineContent> {
   return {
-    tiles: [...(content.tiles ?? DEFAULT_TILES)].sort((left, right) => left.id - right.id),
+    tiles: content.tiles ? [...content.tiles].sort((left, right) => left.id - right.id) : MAPS[mapId].tiles,
     characters: content.characters ?? CHARACTERS,
     itemCards: content.itemCards ?? ITEM_CARDS,
     eventCards: content.eventCards ?? EVENT_CARDS,

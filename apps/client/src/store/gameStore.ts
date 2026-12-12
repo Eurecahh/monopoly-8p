@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react'
 import type { Dispatch, ReactNode } from 'react'
-import { DEFAULT_TILES, MAX_PROPERTY_LEVEL } from '@monopoly/shared'
+import { MAX_PROPERTY_LEVEL } from '@monopoly/shared'
 import type { ClientMessage, GameState, ItemCardType, LobbyRoomInfo, ServerMessage, TileDef } from '@monopoly/shared'
 import { playSound, setSoundEnabled, unlockSound } from './sound'
 import type { GameSound } from './sound'
@@ -189,7 +189,7 @@ export interface GameStore {
   dispatch: Dispatch<GameStoreAction>
   sendMessage: (message: ClientMessage) => boolean
   handleServerMessage: (message: ServerMessage) => void
-  selectTile: (tileId: number | null, tiles?: readonly TileDef[]) => void
+  selectTile: (tileId: number | null, tiles: readonly TileDef[]) => void
 }
 
 export interface GameStoreProviderProps {
@@ -235,7 +235,7 @@ export function GameStoreProvider({ children, sendMessage: send, initialState }:
     dispatch({ type: 'receive', message, receivedAt: Date.now() })
   }, [])
 
-  const selectTile = useCallback((tileId: number | null, tiles = DEFAULT_TILES) => {
+  const selectTile = useCallback((tileId: number | null, tiles: readonly TileDef[]) => {
     dispatch({ type: 'select_tile', tileId })
     const { pendingCard, playerId, gameState } = state
     if (tileId !== null && isTileTargetCard(pendingCard)

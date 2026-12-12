@@ -152,6 +152,22 @@ const eventCases: Record<string, {
   hospitalTurns?: number
   card?: ItemCardType
 }> = {
+  chance_renovation: { card: 'build_upgrade' },
+  chance_ferry: { card: 'teleport' },
+  chance_parade: { position: 9, pendingPurchase: 9 },
+  chance_sponsor: { cashDelta: 1350 },
+  chance_festival: { cashDelta: -560, opponentDelta: 80 },
+  chance_insulation: { cashDelta: -580 },
+  chance_souvenir: { cashDelta: 1120, opponentDelta: -160 },
+  chance_stall: { cashDelta: -750 },
+  fate_audit: { card: 'tax_audit' },
+  fate_shared: { card: 'equal_wealth' },
+  fate_tide: { position: 16, pendingPurchase: 16 },
+  fate_express: { position: 31, pendingPurchase: 31 },
+  fate_exhibit: { cashDelta: 950 },
+  fate_luggage: { cashDelta: -350 },
+  fate_prize: { cashDelta: 420, opponentDelta: -60 },
+  fate_banquet: { cashDelta: -910, opponentDelta: 130 },
   chance_night_market: { cashDelta: 800 },
   chance_sign_reprint: { cashDelta: -600 },
   chance_group_photo: { cashDelta: 840, opponentDelta: -120 },
@@ -180,8 +196,8 @@ const eventCases: Record<string, {
 
 describe('event cards', () => {
   it('defines an expected result for every card from both default decks', () => {
-    expect(EVENT_CARDS.filter(({ deck }) => deck === 'chance')).toHaveLength(12)
-    expect(EVENT_CARDS.filter(({ deck }) => deck === 'fate')).toHaveLength(12)
+    expect(EVENT_CARDS.filter(({ deck }) => deck === 'chance')).toHaveLength(20)
+    expect(EVENT_CARDS.filter(({ deck }) => deck === 'fate')).toHaveLength(20)
     expect(EVENT_CARDS.map(({ id }) => id).sort()).toEqual(Object.keys(eventCases).sort())
   })
 
